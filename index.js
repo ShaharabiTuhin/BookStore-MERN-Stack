@@ -9,16 +9,27 @@ import cors from 'cors';
 const app = express();
 
 // Parse JSON body
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
+app.use((req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');next();});
 
 // Middleware for handling CORS POLICY
 // For development allow all origins so frontend can call the API.
 // Change this to a more restrictive policy in production.
-app.use(cors());
+app.use(cors(process.env.CORS_ORIGIN ? { origin: process.env.CORS_ORIGIN.split(',') } : {}));
 
 // Health check endpoint
-app.get('/', (request, response) => {
+app.get(['/api/health', '/health'], (request, response) => {
   response.status(200).json({ message: 'BookStore API is running', status: 'ok' });
+});
+
+// Ensure DB is connected before handling book requests (serverless-safe)
+app.use('/books', async (request, response, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    response.status(500).json({ message: 'Database connection failed. Check MONGODB_URL env var.' });
+  }
 });
 
 // Use books routes
@@ -42,7 +53,11 @@ const connectDB = async () => {
   }
 };
 
-connectDB();
+if (mongoDBURL) {
+  connectDB().catch(() => {});
+} else {
+  console.log('MONGODB_URL env var is not set');
+}
 
 // For local development
 if (process.env.NODE_ENV !== 'production') {

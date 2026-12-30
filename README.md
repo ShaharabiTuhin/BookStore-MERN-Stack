@@ -95,3 +95,9 @@ MIT
 ## 👤 Author
 
 ShaharabiTuhin
+
+## Changelog
+
+### 2026-12-30 — Reel bundle update
+
+Search with 250ms debounce + clear button + result count, skeleton loaders, staggered pop-in rows, save button progress label, reduced-motion support. Security: publishYear integer 0-2100 (no negative), title/author trim+length caps, no mass assignment, invalid ObjectId 400, missing book 404, search regex escaped + 200 limit, JSON body 100kb, security headers, CORS_ORIGIN env restriction, MONGODB_URL env only (no credential in ZIP). Skipped: Redis/load balancer/circuit breaker/scaling/Brotli (Vercel), CAPTCHA, confetti/glitch/magnetic.

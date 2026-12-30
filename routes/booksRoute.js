@@ -1,127 +1,64 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { Book } from '../models/bookModel.js';
-
 
 const router = express.Router();
 
+function cleanBook(body) {
+  const title = typeof body?.title === 'string' ? body.title.trim() : '';
+  const author = typeof body?.author === 'string' ? body.author.trim() : '';
+  const publishYear = Number(body?.publishYear);
+  if (!title || !author || !Number.isInteger(publishYear) || publishYear < 0 || publishYear > 2100) return null;
+  return { title: title.slice(0,200), author: author.slice(0,120), publishYear };
+}
+const badId = (id) => !mongoose.isValidObjectId(id);
 
-// Route for Save a new Book
 router.post('/', async (request, response) => {
-  try {
-    if (
-      !request.body.title ||
-      !request.body.author ||
-      !request.body.publishYear
-    ) {
-      return response.status(400).send({
-        message: 'Send all required fields: title, author, publishYear',
-      });
-    }
-    const newBook = {
-      title: request.body.title,
-      author: request.body.author,
-      publishYear: request.body.publishYear,
-    };
-
-
-    const book = await Book.create(newBook);
-
-
-    return response.status(201).send(book);
-  } catch (error) {
-    console.log(error.message);
-    response.status(500).send({ message: error.message });
-  }
+  const data = cleanBook(request.body);
+  if (!data) return response.status(400).send({ message: 'Send valid title, author and publishYear (0-2100)' });
+  try { return response.status(201).send(await Book.create(data)); }
+  catch (e) { return response.status(500).send({ message: e.message }); }
 });
 
-
-// Route for Get All Books from database
 router.get('/', async (request, response) => {
   try {
-    const books = await Book.find({});
-
-
-    return response.status(200).json({
-      count: books.length,
-      data: books,
-    });
-  } catch (error) {
-    console.log(error.message);
-    response.status(500).send({ message: error.message });
-  }
+    const q = typeof request.query.q === 'string' ? request.query.q.trim().slice(0,80) : '';
+    const filter = q ? { $or: [
+      { title: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), $options: 'i' } },
+      { author: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), $options: 'i' } },
+    ]} : {};
+    const books = await Book.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+    return response.status(200).json({ count: books.length, data: books });
+  } catch (e) { return response.status(500).send({ message: e.message }); }
 });
 
-
-// Route for Get One Book from database by id
 router.get('/:id', async (request, response) => {
+  if (badId(request.params.id)) return response.status(400).send({ message: 'Invalid book id' });
   try {
-    const { id } = request.params;
-
-
-    const book = await Book.findById(id);
-
-
+    const book = await Book.findById(request.params.id).lean();
+    if (!book) return response.status(404).json({ message: 'Book not found' });
     return response.status(200).json(book);
-  } catch (error) {
-    console.log(error.message);
-    response.status(500).send({ message: error.message });
-  }
+  } catch (e) { return response.status(500).send({ message: e.message }); }
 });
 
-
-// Route for Update a Book
 router.put('/:id', async (request, response) => {
+  if (badId(request.params.id)) return response.status(400).send({ message: 'Invalid book id' });
+  const data = cleanBook(request.body);
+  if (!data) return response.status(400).send({ message: 'Send valid title, author and publishYear (0-2100)' });
   try {
-    if (
-      !request.body.title ||
-      !request.body.author ||
-      !request.body.publishYear
-    ) {
-      return response.status(400).send({
-        message: 'Send all required fields: title, author, publishYear',
-      });
-    }
-
-
-    const { id } = request.params;
-
-
-    const result = await Book.findByIdAndUpdate(id, request.body);
-
-
-    if (!result) {
-      return response.status(404).json({ message: 'Book not found' });
-    }
-
-
+    const result = await Book.findByIdAndUpdate(request.params.id, data, { new: true, runValidators: true });
+    if (!result) return response.status(404).json({ message: 'Book not found' });
     return response.status(200).send({ message: 'Book updated successfully' });
-  } catch (error) {
-    console.log(error.message);
-    response.status(500).send({ message: error.message });
-  }
+  } catch (e) { return response.status(500).send({ message: e.message }); }
 });
 
-
-// Route for Delete a book
 router.delete('/:id', async (request, response) => {
+  if (badId(request.params.id)) return response.status(400).send({ message: 'Invalid book id' });
   try {
-    const { id } = request.params;
-
-
-    const result = await Book.findByIdAndDelete(id);
-
-
-    if (!result) {
-      return response.status(404).json({ message: 'Book not found' });
-    }
-
-
+    const result = await Book.findByIdAndDelete(request.params.id);
+    if (!result) return response.status(404).json({ message: 'Book not found' });
     return response.status(200).send({ message: 'Book deleted successfully' });
-  } catch (error) {
-    console.log(error.message);
-    response.status(500).send({ message: error.message });
-  }
+  } catch (e) { return response.status(500).send({ message: e.message }); }
 });
-
 
 export default router;

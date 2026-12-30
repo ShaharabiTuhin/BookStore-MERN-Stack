@@ -22,7 +22,7 @@ export default function BooksTable({ books }) {
             </tr>
           ) : (
             books.map((b, idx) => (
-              <tr key={b._id || idx} className="hover:bg-purple-50/50 transition-colors">
+              <tr key={b._id || idx} className="popin hover:bg-purple-50/50 transition-colors" style={{"--i": Math.min(idx,12)}}>
                 <td className="px-6 py-4 text-sm font-semibold text-purple-600">{idx + 1}</td>
                 <td className="px-6 py-4 text-sm font-bold text-gray-900">{b.title}</td>
                 <td className="px-6 py-4 text-sm text-gray-700">{b.author}</td>

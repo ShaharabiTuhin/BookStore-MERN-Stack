@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 import BooksTable from '../components/home/BooksTable.jsx'
 import BooksCard from '../home/BooksCard.jsx'
@@ -12,6 +12,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showType, setShowType] = useState('table')
+  const [query, setQuery] = useState('')
+  const [debounced, setDebounced] = useState('')
+  useEffect(()=>{const id=setTimeout(()=>setDebounced(query.trim().toLowerCase()),250);return ()=>clearTimeout(id)},[query])
+  const visible = useMemo(()=> debounced ? books.filter(b=>`${b.title} ${b.author}`.toLowerCase().includes(debounced)) : books,[books,debounced])
 
   useEffect(() => {
     const fetchBooks = async () => {
@@ -28,7 +32,7 @@ export default function Home() {
   }, [])
 
   if (loading) {
-    return <Spinner />
+    return (<div className="max-w-7xl mx-auto p-8 space-y-4" aria-busy="true" aria-label="Loading books">{[0,1,2,3].map(i=><div key={i} className="skeleton" style={{height:56}} />)}</div>)
   }
 
   if (error) {
@@ -43,6 +47,11 @@ export default function Home() {
           <Link to="/create">
             <MdOutlineAddBox className="text-purple-600 text-5xl hover:text-pink-600 transition-all hover:scale-110 drop-shadow-lg" />
           </Link>
+        </div>
+        <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md rounded-2xl px-4 py-3 shadow border border-white/20">
+          <input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Search title or author…" aria-label="Search books" className="flex-1 bg-transparent outline-none" />
+          {query && <button onClick={()=>setQuery('')} aria-label="Clear search" className="text-purple-600 font-bold px-2">✕</button>}
+          <span className="text-sm text-purple-600 font-semibold">{visible.length} book{visible.length===1?'':'s'}</span>
         </div>
         <div className="flex justify-center items-center gap-x-4">
           <button
@@ -67,9 +76,9 @@ export default function Home() {
           </button>
         </div>
         {showType === 'table' ? (
-          <BooksTable books={books} />
+          <BooksTable books={visible} />
         ) : (
-          <BooksCard books={books} />
+          <BooksCard books={visible} />
         )}
       </div>
     </div>

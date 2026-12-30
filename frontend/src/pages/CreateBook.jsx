@@ -47,9 +47,9 @@ export default function CreateBook() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-purple-700 mb-2">📅 Publish Year</label>
-              <input className="w-full border-2 border-purple-200 rounded-xl px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all" name="publishYear" type="number" value={form.publishYear} onChange={onChange} placeholder="Enter publish year" required />
+              <input className="w-full border-2 border-purple-200 rounded-xl px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all" name="publishYear" type="number" min="0" max="2100" step="1" value={form.publishYear} onChange={onChange} placeholder="Enter publish year" required />
             </div>
-            <button className="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold shadow-lg hover:shadow-purple-500/50 transition-all hover:scale-105" disabled={loading}>💾 Save Book</button>
+            <button className="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold shadow-lg hover:shadow-purple-500/50 transition-all hover:scale-105" disabled={loading}>{loading ? '⏳ Saving…' : '💾 Save Book'}</button>
           </form>
         </div>
       </div>
